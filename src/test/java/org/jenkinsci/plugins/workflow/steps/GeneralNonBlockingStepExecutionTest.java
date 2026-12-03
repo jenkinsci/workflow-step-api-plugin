@@ -62,6 +62,7 @@ class GeneralNonBlockingStepExecutionTest {
 
     private static Semaphore startEnter, startExit, endEnter, endExit;
 
+    @RegisterExtension
     private final LogRecorder logging = new LogRecorder();
 
     private JenkinsRule r;
