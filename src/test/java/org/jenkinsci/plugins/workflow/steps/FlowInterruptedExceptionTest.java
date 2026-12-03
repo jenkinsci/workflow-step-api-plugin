@@ -27,6 +27,8 @@ package org.jenkinsci.plugins.workflow.steps;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import hudson.model.Result;
 import hudson.model.Run;
@@ -36,18 +38,17 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import jenkins.model.CauseOfInterruption;
 import org.jenkinsci.plugins.workflow.job.properties.DisableConcurrentBuildsJobProperty;
-import org.junit.Assert;
-import org.junit.Test;
-import org.mockito.Mock;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.mockito.Mockito;
 
 /**
  * Tests some specific {@link FlowInterruptedException} APIs
  */
-public class FlowInterruptedExceptionTest {
+class FlowInterruptedExceptionTest {
 
     @Test
-    public void getMessageReturnsCauses() {
+    void getMessageReturnsCauses() {
         // given
         Result result = Result.ABORTED;
         CauseOfInterruption cause1 = new ExceptionCause(new IllegalStateException("something went wrong"));
@@ -62,11 +63,11 @@ public class FlowInterruptedExceptionTest {
     }
 
     @Test
-    public void toStringContainsCauses() {
+    void toStringContainsCauses() {
         // given
         Result result = Result.FAILURE;
-        Run run = Mockito.mock(Run.class);
-        Mockito.when(run.getDisplayName()).thenReturn("fracture.account");
+        Run run = mock(Run.class);
+        when(run.getDisplayName()).thenReturn("fracture.account");
         CauseOfInterruption cause = new DisableConcurrentBuildsJobProperty.CancelledCause(run);
 
         // when
@@ -80,8 +81,9 @@ public class FlowInterruptedExceptionTest {
     // interrupted simultaneously and cross-attach each other as suppressed. handle() must not
     // recurse forever over such a graph.
 
-    @Test(timeout = 5000)
-    public void cyclicExceptionGraphDoesNotOverflowTheStack() {
+    @Test
+    @Timeout(5)
+    void cyclicExceptionGraphDoesNotOverflowTheStack() {
         // given
         FlowInterruptedException a = new FlowInterruptedException(Result.ABORTED, true);
         FlowInterruptedException b = new FlowInterruptedException(Result.ABORTED, true);
@@ -108,7 +110,7 @@ public class FlowInterruptedExceptionTest {
     // visited set, so it prints once. That is a deliberate, accepted trade-off.
 
     @Test
-    public void diamondSharedExceptionIsPrintedOnce() {
+    void diamondSharedExceptionIsPrintedOnce() {
         // given
         FlowInterruptedException shared = new FlowInterruptedException(Result.ABORTED, true);
         shared.addSuppressed(new Throwable("shared-marker"));
