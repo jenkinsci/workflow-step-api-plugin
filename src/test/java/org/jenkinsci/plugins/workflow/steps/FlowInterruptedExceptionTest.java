@@ -39,6 +39,7 @@ import java.nio.charset.StandardCharsets;
 import jenkins.model.CauseOfInterruption;
 import org.jenkinsci.plugins.workflow.job.properties.DisableConcurrentBuildsJobProperty;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.mockito.Mockito;
 
 /**
@@ -80,8 +81,9 @@ class FlowInterruptedExceptionTest {
     // interrupted simultaneously and cross-attach each other as suppressed. handle() must not
     // recurse forever over such a graph.
 
-    @Test(timeout = 5000)
-    public void cyclicExceptionGraphDoesNotOverflowTheStack() {
+    @Test
+    @Timeout(5)
+    void cyclicExceptionGraphDoesNotOverflowTheStack() {
         // given
         FlowInterruptedException a = new FlowInterruptedException(Result.ABORTED, true);
         FlowInterruptedException b = new FlowInterruptedException(Result.ABORTED, true);
@@ -108,7 +110,7 @@ class FlowInterruptedExceptionTest {
     // visited set, so it prints once. That is a deliberate, accepted trade-off.
 
     @Test
-    public void diamondSharedExceptionIsPrintedOnce() {
+    void diamondSharedExceptionIsPrintedOnce() {
         // given
         FlowInterruptedException shared = new FlowInterruptedException(Result.ABORTED, true);
         shared.addSuppressed(new Throwable("shared-marker"));
