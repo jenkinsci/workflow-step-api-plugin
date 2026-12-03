@@ -42,6 +42,7 @@ import org.jenkinsci.plugins.workflow.cps.CpsStepContext;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
 import org.jenkinsci.plugins.workflow.test.steps.SemaphoreStep;
+import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -62,7 +63,7 @@ class GeneralNonBlockingStepExecutionTest {
 
     private static Semaphore startEnter, startExit, endEnter, endExit;
 
-    @RegisterExtension
+    @AutoClose
     private final LogRecorder logging = new LogRecorder();
 
     private JenkinsRule r;
