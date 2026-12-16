@@ -30,6 +30,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import hudson.AbortException;
 import hudson.model.Result;
 import hudson.model.Run;
 import hudson.model.TaskListener;
@@ -132,6 +133,31 @@ class FlowInterruptedExceptionTest {
         assertThat(countOccurrences(out.toString(StandardCharsets.UTF_8), "shared-marker"), equalTo(1));
     }
 
+    @Test
+    void printCausesPrintsTheWholeGraphOnce() {
+        // given
+        FlowInterruptedException a = new FlowInterruptedException(Result.ABORTED, true, new NamedCause("alice"));
+        FlowInterruptedException b = new FlowInterruptedException(Result.ABORTED, true, new NamedCause("bob"));
+        FlowInterruptedException c = new FlowInterruptedException(Result.ABORTED, true, new NamedCause("bob"));
+        a.addSuppressed(b);
+        a.addSuppressed(c);
+        a.addSuppressed(new AbortException("marker-abort"));
+        b.addSuppressed(new Throwable("marker-b"));
+        b.addSuppressed(a);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        TaskListener listener = mockListener(out);
+
+        // when
+        a.printCauses(listener);
+
+        // then
+        String output = out.toString(StandardCharsets.UTF_8);
+        assertThat(countOccurrences(output, "alice"), equalTo(1));
+        assertThat(countOccurrences(output, "bob"), equalTo(1));
+        assertThat(countOccurrences(output, "marker-abort"), equalTo(1));
+        assertThat(countOccurrences(output, "marker-b"), equalTo(1));
+    }
+
     private static TaskListener mockListener(ByteArrayOutputStream out) {
         TaskListener listener = Mockito.mock(TaskListener.class);
         Mockito.when(listener.getLogger()).thenReturn(new PrintStream(out, true, StandardCharsets.UTF_8));
@@ -146,5 +172,29 @@ class FlowInterruptedExceptionTest {
             index += needle.length();
         }
         return count;
+    }
+
+    private static final class NamedCause extends CauseOfInterruption {
+
+        private final String name;
+
+        NamedCause(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String getShortDescription() {
+            return name;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof NamedCause && ((NamedCause) o).name.equals(name);
+        }
+
+        @Override
+        public int hashCode() {
+            return name.hashCode();
+        }
     }
 }
