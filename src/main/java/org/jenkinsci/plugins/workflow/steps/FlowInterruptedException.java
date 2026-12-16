@@ -38,6 +38,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import edu.umd.cs.findbugs.annotations.CheckForNull;
@@ -149,16 +150,42 @@ public final class FlowInterruptedException extends InterruptedException {
                 cause.print(listener);
             }
         }
-        print(getCause(), run, listener, visited);
+        print(getCause(), listener, fie -> fie.handle(run, listener, visited));
         for (Throwable t : getSuppressed()) {
-            print(t, run, listener, visited);
+            print(t, listener, fie -> fie.handle(run, listener, visited));
         }
     }
-    private static void print(@CheckForNull Throwable t, Run<?,?> run, @NonNull TaskListener listener, @NonNull Set<Throwable> visited) {
+
+    /**
+     * Prints the same information as {@link #handle} but does not record the causes on the build.
+     * For use when the build recovers from the interruption, for example because the interrupted body is run again,
+     * so that {@link InterruptedBuildAction} only explains interruptions which affected the result of the build.
+     * @param listener used to report causes, suppressed exceptions, etc.
+     */
+    public void printCauses(@NonNull TaskListener listener) {
+        printCauses(listener, new HashSet<>(), Collections.newSetFromMap(new IdentityHashMap<>()));
+    }
+
+    private void printCauses(TaskListener listener, Set<CauseOfInterruption> printed, Set<Throwable> visited) {
+        if (!visited.add(this)) {
+            return;
+        }
+        for (CauseOfInterruption cause : causes) {
+            if (printed.add(cause)) {
+                cause.print(listener);
+            }
+        }
+        print(getCause(), listener, fie -> fie.printCauses(listener, printed, visited));
+        for (Throwable t : getSuppressed()) {
+            print(t, listener, fie -> fie.printCauses(listener, printed, visited));
+        }
+    }
+
+    private static void print(@CheckForNull Throwable t, @NonNull TaskListener listener, @NonNull Consumer<FlowInterruptedException> nested) {
         if (t instanceof AbortException) {
             listener.getLogger().println(t.getMessage());
         } else if (t instanceof FlowInterruptedException) {
-            ((FlowInterruptedException) t).handle(run, listener, visited);
+            nested.accept((FlowInterruptedException) t);
         } else if (t != null) {
             Functions.printStackTrace(t, listener.getLogger());
         }
